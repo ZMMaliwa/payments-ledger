@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: payments-ledger
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      # Requests arrive through Cloudflare and Render's own proxy.
+      - key: PROXIES
+        value: "2"

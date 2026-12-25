@@ -24,8 +24,8 @@ Needs Node 24 or newer.
 ```bash
 npm install
 npm run build
-npm start             # http://localhost:8120, with a database in memory
-npm test              # starts its own PostgreSQL server
+npm start             # http://localhost:8120, with a temporary PostgreSQL server
+npm test              # starts one too
 npm run typecheck
 npm run bench
 ```
@@ -55,18 +55,18 @@ Create a book with `POST /v1/books` and send its key as `Authorization: Bearer <
 
 ## Speed
 
-Measured with `npm run bench` on an Apple silicon Mac, with the app and PostgreSQL on the same machine and 16 payments at a time:
+Measured with `npm run bench` on an Apple silicon Mac, with the app and PostgreSQL on the same machine and 16 payments at a time. Commits wait for the disk, though macOS flushes less strictly than a Linux server would, so expect less there:
 
 | Case | Payments per second | 99% finish within |
 |---|---|---|
-| 1,000 accounts | 3,471 | 15 ms |
-| 2 accounts, so everyone waits for the same locks | 1,182 | 47 ms |
+| 1,000 accounts | 4,650 | 7 ms |
+| 2 accounts, so everyone waits for the same locks | 1,321 | 18 ms |
 
 The second case is the real limit: one very busy account can't go faster than its lock. The usual answer is to split it into several and add them up.
 
 ## Limits
 
-- The online demo keeps its database in memory, on one connection. It forgets everything when it restarts, and payments there take turns. The tests cover real concurrency on a PostgreSQL server.
+- The online demo runs a small temporary PostgreSQL server beside the app, so it forgets everything when it restarts.
 - Money can't change currency. That would need an exchange account for each currency.
 - Idempotency keys are kept for ever; a real service would delete old ones.
 - It's a demonstration, not a licensed payment service.

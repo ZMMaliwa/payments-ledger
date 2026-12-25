@@ -1,10 +1,10 @@
 // Payments per second against a real PostgreSQL server on this machine: npm run bench
 import { randomUUID } from "node:crypto";
 import { Ledger } from "./ledger.ts";
-import { startPostgres } from "./testDb.ts";
+import { startLocalPostgres } from "./localPostgres.ts";
 
 const SECONDS = 8, WORKERS = 16;
-const { db, stop } = await startPostgres(WORKERS);
+const db = await startLocalPostgres(WORKERS, { durable: true });
 const ledger = new Ledger(db);
 
 async function measure(label: string, accountCount: number) {
@@ -30,5 +30,5 @@ try {
   await measure("1000 accounts", 1000);
   await measure("2 accounts (everyone waits for the same locks)", 2);
 } finally {
-  await stop();
+  await db.close();
 }

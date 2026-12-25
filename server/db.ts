@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { PGlite, type Transaction } from "@electric-sql/pglite";
 import pg from "pg";
 
 export interface Queries {
@@ -22,7 +21,6 @@ function toNumber(text: string): number {
   return value;
 }
 
-/** A PostgreSQL server, for real use. */
 export async function connectPostgres(url: string, poolSize = 10): Promise<Db> {
   const pool = new pg.Pool({
     connectionString: url,
@@ -67,23 +65,5 @@ export async function connectPostgres(url: string, poolSize = 10): Promise<Db> {
       }
     },
     close: () => pool.end(),
-  };
-}
-
-/** PostgreSQL inside this process, for the demo. It has one connection, so transactions take turns. */
-export async function openEmbedded(): Promise<Db> {
-  const lite = new PGlite({ parsers: { [INT8]: toNumber } });
-  await lite.exec(SCHEMA);
-  const wrap = (runner: PGlite | Transaction): Queries => ({
-    query: async <T>(sql: string, params?: unknown[]) => (await runner.query<T>(sql, params)).rows,
-  });
-  return {
-    ...wrap(lite),
-    transaction: (work, isolation = "READ COMMITTED") =>
-      lite.transaction(async (tx) => {
-        await tx.query(`SET TRANSACTION ISOLATION LEVEL ${isolation}`);
-        return work(wrap(tx));
-      }),
-    close: () => lite.close(),
   };
 }

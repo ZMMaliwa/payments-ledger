@@ -1,24 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { openEmbedded, type Db } from "./db.ts";
+import type { Db } from "./db.ts";
 import { Ledger, type Account } from "./ledger.ts";
-import { startPostgres } from "./testDb.ts";
+import { startLocalPostgres } from "./localPostgres.ts";
 
 const id = () => randomUUID();
 const code = (promise: Promise<unknown>) => promise.then(() => "ok", (e: { code?: string }) => e.code);
 
-describe.each(["PostgreSQL server", "embedded"])("%s", (kind) => {
-  let db: Db, stop: () => Promise<void>, ledger: Ledger, book: string;
+describe("on a PostgreSQL server", () => {
+  let db: Db, ledger: Ledger, book: string;
   let world: Account, ann: Account, ben: Account;
 
   beforeAll(async () => {
-    if (kind === "embedded") {
-      db = await openEmbedded();
-      stop = () => db.close();
-    } else ({ db, stop } = await startPostgres());
+    db = await startLocalPostgres();
     ledger = new Ledger(db);
   }, 60_000);
-  afterAll(() => stop?.());
+  afterAll(() => db?.close());
 
   const open = async (name: string, currency = "ZAR", mayGoNegative = false) =>
     (await ledger.createAccount(book, id(), { name, currency, mayGoNegative })).result;

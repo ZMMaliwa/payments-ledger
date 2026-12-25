@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { buildApp } from "./app.ts";
-import { openEmbedded, type Db } from "./db.ts";
+import type { Db } from "./db.ts";
+import { startLocalPostgres } from "./localPostgres.ts";
 
 let db: Db, app: Awaited<ReturnType<typeof buildApp>>["app"], key: string;
 beforeAll(async () => {
-  db = await openEmbedded();
+  db = await startLocalPostgres();
   ({ app } = await buildApp(db, { booksPerHour: 2 }));
   key = (await app.inject({ method: "POST", url: "/v1/books" })).json().key;
 }, 30_000);
